@@ -1,0 +1,66 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Products — {{ app_name }}{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-5 gap-3 flex-wrap">
+    <form method="GET" class="flex gap-2 flex-1 min-w-[260px]">
+        <input type="text" name="search" value="{{ filters.search }}" placeholder="Search products…"
+               class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+        <select name="category_id" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if filters.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="brand_id" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">All Brands</option>
+            {% for brand in brands %}
+            <option value="{{ brand.id }}" {% if filters.brand_id == brand.id %}selected{% endif %}>{{ brand.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="supplier_id" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">All Suppliers</option>
+            {% for supplier in suppliers %}
+            <option value="{{ supplier.id }}" {% if filters.supplier_id == supplier.id %}selected{% endif %}>{{ supplier.name }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Filter</button>
+    </form>
+    <div class="flex gap-2">
+        <a href="{{ path('products.import.form') }}" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Import</a>
+        <a href="{{ path('products.export') }}" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Export</a>
+        {% if can_create %}
+        <a href="{{ path('products.create') }}" class="bg-primary hover:bg-primary-hover text-white text-sm font-medium px-4 py-2 rounded-lg">+ Add Product</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if flash.success %}<div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>{% endif %}
+{% if flash.error %}<div class="mb-4 bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">{{ flash.error }}</div>{% endif %}
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    {% if products is empty %}
+    <div class="px-6 py-12 text-center text-gray-400 text-sm">No products found. {% if can_create %}<a href="{{ path('products.create') }}" class="text-primary hover:underline">Add your first product</a>{% endif %}</div>
+    {% else %}
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+            <th class="text-left px-6 py-3">Product</th><th class="text-left px-4 py-3">SKU</th>
+            <th class="text-left px-4 py-3">Category</th><th class="text-center px-4 py-3">Batches</th>
+            <th class="text-center px-4 py-3">Status</th><th class="px-4 py-3"></th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+        {% for p in products %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 font-medium text-gray-900"><a href="{{ path('products.show', {uuid: p.uuid}) }}" class="hover:text-primary">{{ p.name }}</a></td>
+                <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ p.sku }}</td>
+                <td class="px-4 py-3 text-gray-500">{{ p.category_name ?? '—' }}</td>
+                <td class="px-4 py-3 text-center text-gray-600">{{ p.batch_count }}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if p.status == 'active' %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ p.status|capitalize }}</span></td>
+                <td class="px-4 py-3 text-right"><a href="{{ path('products.show', {uuid: p.uuid}) }}" class="text-primary text-xs hover:underline">View →</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

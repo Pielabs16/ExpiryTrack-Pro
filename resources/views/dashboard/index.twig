@@ -1,0 +1,183 @@
+{% extends 'layouts/app.twig' %}
+
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Stat Cards ─────────────────────────────────────────────────────── -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+
+    {% set stats = [
+        {
+            label:  'Total Products',
+            value:  kpis.total_products,
+            icon:   'box',
+            color:  'bg-blue-100 text-blue-600',
+            trend:  kpis.products_trend,
+        },
+        {
+            label:  'Active Batches',
+            value:  kpis.total_batches,
+            icon:   'layers',
+            color:  'bg-indigo-100 text-indigo-600',
+            trend:  null,
+        },
+        {
+            label:  'Near Expiry',
+            value:  expiry_counts.near + expiry_counts.critical,
+            icon:   'alert-circle',
+            color:  'bg-amber-100 text-amber-600',
+            trend:  null,
+            link:   path('batches.expiring'),
+        },
+        {
+            label:  'Expired',
+            value:  expiry_counts.expired,
+            icon:   'x-circle',
+            color:  'bg-red-100 text-red-600',
+            trend:  null,
+            link:   path('batches.expired'),
+        },
+    ] %}
+
+    {% for stat in stats %}
+    <div class="bg-white rounded-xl border border-gray-200 p-5 flex items-start justify-between hover:shadow-sm transition-shadow">
+        <div>
+            <p class="text-sm text-gray-500 font-medium mb-1">{{ stat.label }}</p>
+            <p class="text-3xl font-bold text-gray-900">{{ stat.value|number_format }}</p>
+            {% if stat.trend is not null %}
+            <p class="text-xs mt-1 {% if stat.trend >= 0 %}text-emerald-600{% else %}text-red-500{% endif %}">
+                {% if stat.trend >= 0 %}▲{% else %}▼{% endif %}
+                {{ stat.trend|abs }}% vs last month
+            </p>
+            {% endif %}
+            {% if stat.link is defined %}
+            <a href="{{ stat.link }}" class="text-xs text-primary hover:underline mt-1 inline-block">View all →</a>
+            {% endif %}
+        </div>
+        <div class="w-12 h-12 rounded-xl {{ stat.color }} flex items-center justify-center flex-shrink-0">
+            {% include 'components/icon.twig' with {name: stat.icon, class: 'w-6 h-6'} %}
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+
+<!-- ── Expiry Status Row ───────────────────────────────────────────────────── -->
+<div class="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+    <h2 class="text-sm font-semibold text-gray-700 mb-4">Batch Expiry Overview</h2>
+    <div class="grid grid-cols-4 gap-3">
+        {% set expiry_bands = [
+            { label: 'Safe',     count: expiry_counts.safe,     color: 'bg-expiry-safe',     text: 'text-expiry-safe',     bar: 'bg-green-500' },
+            { label: 'Near',     count: expiry_counts.near,     color: 'bg-amber-100',        text: 'text-amber-600',       bar: 'bg-amber-400' },
+            { label: 'Critical', count: expiry_counts.critical, color: 'bg-orange-100',       text: 'text-orange-600',      bar: 'bg-orange-500' },
+            { label: 'Expired',  count: expiry_counts.expired,  color: 'bg-red-100',          text: 'text-red-600',         bar: 'bg-red-500' },
+        ] %}
+        {% set total_batches = expiry_counts.safe + expiry_counts.near + expiry_counts.critical + expiry_counts.expired %}
+        {% for band in expiry_bands %}
+        <div class="text-center">
+            <p class="text-2xl font-bold {{ band.text }}">{{ band.count }}</p>
+            <p class="text-xs text-gray-500 mt-0.5">{{ band.label }}</p>
+            <div class="mt-2 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                <div class="{{ band.bar }} h-full rounded-full"
+                     style="width: {{ total_batches > 0 ? ((band.count / total_batches) * 100)|round : 0 }}%">
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ── Two column row ─────────────────────────────────────────────────────── -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+
+    <!-- Batches expiring soon table -->
+    <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-gray-700">Batches Expiring Soon</h2>
+            <a href="{{ path('batches.expiring') }}" class="text-xs text-primary hover:underline">View all</a>
+        </div>
+        <div class="divide-y divide-gray-50">
+            {% if expiring_soon is empty %}
+            <div class="px-5 py-8 text-center text-gray-400 text-sm">
+                No batches expiring within 30 days
+            </div>
+            {% else %}
+            {% for batch in expiring_soon %}
+            <div class="px-5 py-3 flex items-center justify-between hover:bg-gray-50">
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-medium text-gray-900 truncate">{{ batch.product_name }}</p>
+                    <p class="text-xs text-gray-500">{{ batch.batch_number }}</p>
+                </div>
+                <div class="ml-3 flex items-center space-x-3 flex-shrink-0">
+                    <span class="text-xs text-gray-500">{{ batch.expiry_date }}</span>
+                    {% set days_left = batch.days_until_expiry %}
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
+                        {% if days_left <= 7 %}bg-red-100 text-red-700
+                        {% elseif days_left <= 14 %}bg-orange-100 text-orange-700
+                        {% else %}bg-amber-100 text-amber-700{% endif %}">
+                        {{ days_left }}d
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Recent activity -->
+    <div class="bg-white rounded-xl border border-gray-200">
+        <div class="px-5 py-4 border-b border-gray-100">
+            <h2 class="text-sm font-semibold text-gray-700">Recent Activity</h2>
+        </div>
+        <div class="divide-y divide-gray-50">
+            {% for log in recent_activity %}
+            <div class="px-5 py-3">
+                <div class="flex items-start space-x-3">
+                    <div class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <span class="text-gray-500 text-xs font-semibold">{{ log.user_name|first|upper }}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-700">
+                            <span class="font-medium">{{ log.user_name }}</span>
+                            {{ log.action_label }}
+                        </p>
+                        <p class="text-xs text-gray-400 mt-0.5">{{ log.created_at|date('M j, g:i A') }}</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<!-- ── Notification summary ───────────────────────────────────────────────── -->
+{% if subscription.status == 'trialing' %}
+<div class="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+        <svg class="w-5 h-5 text-amber-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <div>
+            <p class="text-sm font-medium text-amber-800">
+                Trial ends {{ subscription.trial_ends_at|date('M j, Y') }}
+            </p>
+            <p class="text-xs text-amber-600">Upgrade to a paid plan to keep your data and notifications active.</p>
+        </div>
+    </div>
+    <a href="{{ path('billing.plans') }}"
+       class="flex-shrink-0 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+        Upgrade
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js for future chart widgets -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+{% endblock %}

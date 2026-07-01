@@ -1,0 +1,94 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Plans — {{ app_name }}{% endblock %}
+{% block page_title %}Choose a Plan{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    {% if flash.success %}
+    <div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>
+    {% endif %}
+    {% if flash.error %}
+    <div class="mb-4 bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">{{ flash.error }}</div>
+    {% endif %}
+
+    <p class="text-gray-500 text-sm mb-8 text-center">All prices in UGX. Cancel anytime.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        {% for plan in plans %}
+        {% set is_current = current_subscription and current_subscription.plan_id == plan.id and current_subscription.status in ['active','trialing'] %}
+        <div class="bg-white rounded-2xl border {% if plan.slug == 'professional' %}border-primary ring-2 ring-primary ring-offset-2{% else %}border-gray-200{% endif %} p-6 flex flex-col">
+            {% if plan.slug == 'professional' %}
+            <div class="mb-2"><span class="bg-primary text-white text-xs font-semibold px-3 py-1 rounded-full">Popular</span></div>
+            {% endif %}
+            <h3 class="text-lg font-bold text-gray-900">{{ plan.name }}</h3>
+            <p class="text-gray-500 text-xs mt-1 mb-4">{{ plan.description }}</p>
+            <div class="mb-4">
+                <span class="text-3xl font-bold text-gray-900">{{ (plan.price_monthly / 1000)|round }}k</span>
+                <span class="text-gray-400 text-sm">/mo</span>
+            </div>
+
+            <ul class="space-y-2 text-sm text-gray-600 flex-1 mb-6">
+                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>{{ plan.max_users ?? '∞' }} users</li>
+                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>{{ plan.max_products ?? 'Unlimited' }} products</li>
+                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>{{ plan.max_batches ?? 'Unlimited' }} batches</li>
+                <li class="flex items-center gap-2"><svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>{{ plan.max_branches ?? '∞' }} branches</li>
+                {% set features_raw = plan.features|default('[]') %}
+                {% set features = features_raw|json_decode %}
+                {% for feat in features %}
+                <li class="flex items-center gap-2 text-xs"><svg class="w-4 h-4 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>{{ feat|replace({'_': ' '})|capitalize }}</li>
+                {% endfor %}
+            </ul>
+
+            {% if is_current %}
+            <div class="w-full text-center py-2 text-sm font-medium text-gray-400 border border-gray-200 rounded-lg">Current Plan</div>
+            {% else %}
+            <form action="{{ path('billing.subscribe') }}" method="POST">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                <input type="hidden" name="billing_cycle" value="monthly">
+                <button type="submit"
+                        class="w-full py-2 text-sm font-semibold rounded-lg transition-colors
+                               {% if plan.slug == 'professional' %}bg-primary hover:bg-primary-hover text-white{% else %}bg-gray-100 hover:bg-gray-200 text-gray-800{% endif %}">
+                    Get {{ plan.name }}
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Feature matrix / plan limits explanation -->
+    <div class="mt-10 bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="text-sm font-semibold text-gray-700">Feature Limits by Plan</h2>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-500">
+                <tr>
+                    <th class="text-left px-6 py-3">Feature</th>
+                    {% for plan in plans %}<th class="text-center px-4 py-3">{{ plan.name }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+                {% set feature_rows = [
+                    ['Max Users', 'max_users'],
+                    ['Max Products', 'max_products'],
+                    ['Max Batches', 'max_batches'],
+                    ['Max Branches', 'max_branches'],
+                    ['Notifications/mo', 'notification_limit_per_month'],
+                ] %}
+                {% for row in feature_rows %}
+                <tr>
+                    <td class="px-6 py-3 text-gray-700 font-medium">{{ row[0] }}</td>
+                    {% for plan in plans %}
+                    <td class="px-4 py-3 text-center text-gray-600">{{ attribute(plan, row[1]) ?? '∞' }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

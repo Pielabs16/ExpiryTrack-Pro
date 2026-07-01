@@ -1,0 +1,86 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Billing — {{ app_name }}{% endblock %}
+{% block page_title %}Billing{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Current plan card -->
+    <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-6">
+        <h2 class="text-sm font-semibold text-gray-700 mb-4">Current Subscription</h2>
+        {% if subscription %}
+        <div class="flex items-start justify-between">
+            <div>
+                <p class="text-2xl font-bold text-gray-900">{{ subscription.plan_name }}</p>
+                <p class="text-sm text-gray-500 mt-1">{{ subscription.billing_cycle|capitalize }} billing · Renews {{ subscription.current_period_end|date('M j, Y') }}</p>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold mt-2
+                    {% if subscription.status == 'active' %}bg-green-100 text-green-700
+                    {% elseif subscription.status == 'trialing' %}bg-blue-100 text-blue-700
+                    {% elseif subscription.status == 'grace' %}bg-amber-100 text-amber-700
+                    {% else %}bg-red-100 text-red-700{% endif %}">
+                    {{ subscription.status|capitalize }}
+                </span>
+            </div>
+            <a href="{{ path('billing.plans') }}"
+               class="text-sm text-primary hover:underline font-medium">Change Plan</a>
+        </div>
+
+        <!-- Usage meters -->
+        <div class="mt-6 grid grid-cols-3 gap-4">
+            {% set limits = [
+                {label: 'Users', used: current_usage.users, max: subscription.max_users},
+                {label: 'Products', used: current_usage.products, max: subscription.max_products},
+                {label: 'Batches', used: current_usage.batches, max: subscription.max_batches},
+            ] %}
+            {% for meter in limits %}
+            {% set pct = meter.max ? ((meter.used / meter.max * 100) > 100 ? 100 : (meter.used / meter.max * 100)) : 0 %}
+            <div>
+                <div class="flex justify-between text-xs text-gray-500 mb-1">
+                    <span>{{ meter.label }}</span>
+                    <span>{{ meter.used }}{% if meter.max %}/{{ meter.max }}{% else %} / ∞{% endif %}</span>
+                </div>
+                <div class="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full {% if pct >= 90 %}bg-red-500{% elseif pct >= 70 %}bg-amber-400{% else %}bg-primary{% endif %}"
+                         style="width: {{ meter.max ? pct : 10 }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-8">
+            <p class="text-gray-500 text-sm mb-4">No active subscription. Your trial may have expired.</p>
+            <a href="{{ path('billing.plans') }}" class="bg-primary hover:bg-primary-hover text-white text-sm font-medium px-6 py-2 rounded-lg">View Plans</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent invoices -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-gray-700">Recent Invoices</h2>
+            <a href="{{ path('billing.invoices') }}" class="text-xs text-primary hover:underline">View all</a>
+        </div>
+        {% if invoices is empty %}
+        <p class="text-gray-400 text-sm text-center py-6">No invoices yet.</p>
+        {% else %}
+        <div class="space-y-3">
+            {% for inv in invoices %}
+            <a href="{{ path('billing.invoice', {uuid: inv.uuid}) }}"
+               class="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 border border-gray-100">
+                <div>
+                    <p class="text-sm font-medium text-gray-800">{{ inv.invoice_number }}</p>
+                    <p class="text-xs text-gray-400">{{ inv.created_at|date('M j, Y') }}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm font-semibold text-gray-900">{{ inv.currency }} {{ inv.amount|number_format(0) }}</p>
+                    <span class="text-xs {% if inv.status == 'paid' %}text-green-600{% elseif inv.status == 'open' %}text-amber-600{% else %}text-gray-400{% endif %}">
+                        {{ inv.status|capitalize }}
+                    </span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

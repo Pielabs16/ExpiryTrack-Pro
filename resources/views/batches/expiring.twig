@@ -1,0 +1,31 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Expiring Batches — {{ app_name }}{% endblock %}
+{% block page_title %}Expiring Soon{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div class="bg-white rounded-xl border border-orange-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-orange-100 bg-orange-50"><h2 class="text-sm font-semibold text-orange-700">Critical ({{ critical|length }})</h2></div>
+        {% if critical is empty %}<div class="px-5 py-8 text-center text-gray-400 text-sm">None right now.</div>{% else %}
+        <div class="divide-y divide-gray-50">
+        {% for b in critical %}
+        <a href="{{ path('batches.show', {uuid: b.uuid}) }}" class="block px-5 py-3 hover:bg-gray-50">
+            <p class="text-sm font-medium text-gray-800">{{ b.product_name ?? b.batch_number }}</p>
+            <p class="text-xs text-gray-400">{{ b.batch_number }} · expires {{ b.expiry_date }}</p>
+        </a>
+        {% endfor %}
+        </div>{% endif %}
+    </div>
+    <div class="bg-white rounded-xl border border-amber-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-amber-100 bg-amber-50"><h2 class="text-sm font-semibold text-amber-700">Near ({{ near|length }})</h2></div>
+        {% if near is empty %}<div class="px-5 py-8 text-center text-gray-400 text-sm">None right now.</div>{% else %}
+        <div class="divide-y divide-gray-50">
+        {% for b in near %}
+        <a href="{{ path('batches.show', {uuid: b.uuid}) }}" class="block px-5 py-3 hover:bg-gray-50">
+            <p class="text-sm font-medium text-gray-800">{{ b.product_name ?? b.batch_number }}</p>
+            <p class="text-xs text-gray-400">{{ b.batch_number }} · expires {{ b.expiry_date }}</p>
+        </a>
+        {% endfor %}
+        </div>{% endif %}
+    </div>
+</div>
+{% endblock %}

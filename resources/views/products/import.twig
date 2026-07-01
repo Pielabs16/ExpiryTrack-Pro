@@ -1,0 +1,18 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Import Products — {{ app_name }}{% endblock %}
+{% block page_title %}Import Products{% endblock %}
+{% block content %}
+<div class="max-w-xl bg-white rounded-xl border border-gray-200 p-6">
+    {% if flash.error %}<div class="mb-4 bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm whitespace-pre-line">{{ flash.error }}</div>{% endif %}
+    {% if flash.success %}<div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>{% endif %}
+    <p class="text-sm text-gray-500 mb-4">Upload a CSV or Excel file with columns: Name, SKU, Barcode, Category, Brand, Unit.</p>
+    <form action="{{ path('products.import') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <input type="file" name="import_file" accept=".csv,.xlsx,.xls" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <div class="flex gap-3">
+            <button type="submit" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2 rounded-lg">Import</button>
+            <a href="{{ path('products.index') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-6 py-2 rounded-lg">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

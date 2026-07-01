@@ -1,0 +1,53 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Invoices — {{ app_name }}{% endblock %}
+{% block page_title %}Invoices{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-gray-700">Subscription Invoices</h2>
+        <a href="{{ path('billing.index') }}" class="text-sm text-primary hover:underline">← Back to Billing</a>
+    </div>
+    {% if invoices is empty %}
+    <div class="px-6 py-12 text-center text-gray-400 text-sm">No invoices yet.</div>
+    {% else %}
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+                <th class="text-left px-6 py-3">Invoice #</th>
+                <th class="text-left px-6 py-3">Plan</th>
+                <th class="text-left px-6 py-3">Period</th>
+                <th class="text-right px-6 py-3">Amount</th>
+                <th class="text-center px-6 py-3">Status</th>
+                <th class="text-center px-6 py-3">Due</th>
+                <th class="text-right px-6 py-3"></th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+            {% for inv in invoices %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4 font-mono text-xs text-gray-600">{{ inv.invoice_number }}</td>
+                <td class="px-6 py-4 font-medium text-gray-900">{{ inv.plan_name }}</td>
+                <td class="px-6 py-4 text-gray-500">{{ inv.period_start|date('M j') }} – {{ inv.period_end|date('M j, Y') }}</td>
+                <td class="px-6 py-4 text-right font-semibold text-gray-800">{{ inv.currency }} {{ inv.amount|number_format(0) }}</td>
+                <td class="px-6 py-4 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold
+                        {% if inv.status == 'paid' %}bg-green-100 text-green-700
+                        {% elseif inv.status == 'open' %}bg-amber-100 text-amber-700
+                        {% elseif inv.status == 'void' %}bg-gray-100 text-gray-500
+                        {% else %}bg-blue-100 text-blue-700{% endif %}">
+                        {{ inv.status|capitalize }}
+                    </span>
+                </td>
+                <td class="px-6 py-4 text-center text-gray-500">{{ inv.due_date|date('M j, Y') }}</td>
+                <td class="px-6 py-4 text-right">
+                    <a href="{{ path('billing.invoice', {uuid: inv.uuid}) }}"
+                       class="text-primary text-xs hover:underline">View →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

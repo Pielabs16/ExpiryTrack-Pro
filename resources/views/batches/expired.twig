@@ -1,0 +1,27 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Expired Batches — {{ app_name }}{% endblock %}
+{% block page_title %}Expired Batches{% endblock %}
+{% block content %}
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    {% if batches is empty %}
+    <div class="px-6 py-12 text-center text-gray-400 text-sm">No expired batches. 🎉</div>
+    {% else %}
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+            <th class="text-left px-6 py-3">Batch #</th><th class="text-center px-4 py-3">Expired On</th>
+            <th class="text-right px-4 py-3">Qty</th><th class="px-4 py-3"></th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+        {% for b in batches %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 font-mono text-xs text-gray-600">{{ b.batch_number }}</td>
+                <td class="px-4 py-3 text-center text-red-600">{{ b.expiry_date }}</td>
+                <td class="px-4 py-3 text-right text-gray-700">{{ b.quantity_remaining|number_format(2) }}</td>
+                <td class="px-4 py-3 text-right"><a href="{{ path('batches.show', {uuid: b.uuid}) }}" class="text-primary text-xs hover:underline">View →</a></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

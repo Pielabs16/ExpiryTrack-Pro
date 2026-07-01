@@ -1,0 +1,59 @@
+# ─── Application ──────────────────────────────────────────────────────────────
+APP_NAME="ExpiryTrack Pro"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://yourdomain.com
+APP_KEY=                        # 32-byte random key: php cli/generate-key.php
+APP_TIMEZONE=Africa/Kampala
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=expirytrack
+DB_USER=dbuser
+DB_PASS=
+DB_CHARSET=utf8mb4
+DB_COLLATION=utf8mb4_unicode_ci
+
+# ─── Session ──────────────────────────────────────────────────────────────────
+SESSION_DRIVER=database           # database (shared hosting safe)
+SESSION_LIFETIME=480              # minutes
+SESSION_SECURE_COOKIE=true
+SESSION_SAME_SITE=Lax
+
+# ─── Cache ────────────────────────────────────────────────────────────────────
+CACHE_DRIVER=database             # database | file
+CACHE_PREFIX=etp_
+
+# ─── Queue ────────────────────────────────────────────────────────────────────
+QUEUE_DRIVER=database             # database (cron-dispatched worker)
+QUEUE_WORKER_TIMEOUT=55           # seconds per cron run
+QUEUE_MAX_ATTEMPTS=3
+
+# ─── Mail ─────────────────────────────────────────────────────────────────────
+MAIL_DRIVER=smtp
+MAIL_HOST=smtp.mailtrap.io
+MAIL_PORT=587
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=noreply@expirytrackpro.com
+MAIL_FROM_NAME="ExpiryTrack Pro"
+
+# ─── MarzPay ──────────────────────────────────────────────────────────────────
+MARZPAY_API_URL=https://wallet.wearemarz.com/api/v1
+MARZPAY_USERNAME=                 # your MarzPay account username
+MARZPAY_PASSWORD=                 # your MarzPay account password
+MARZPAY_ENV=sandbox               # sandbox | live
+MARZPAY_WEBHOOK_SECRET=           # random string — used to scope webhook URL
+
+# ─── Security ─────────────────────────────────────────────────────────────────
+BCRYPT_ROUNDS=12
+JWT_SECRET=                       # 64-byte random hex
+RATE_LIMIT_LOGIN=5                # per minute per IP
+RATE_LIMIT_API=60                 # per minute per token
+ENCRYPTION_KEY=                   # hex-encoded 32-byte key for field encryption
+
+# ─── Storage ──────────────────────────────────────────────────────────────────
+STORAGE_PATH=storage
+UPLOAD_MAX_SIZE=10485760          # 10 MB in bytes

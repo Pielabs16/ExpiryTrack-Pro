@@ -1,0 +1,133 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Expiry Report — {{ app_name }}{% endblock %}
+{% block page_title %}Expiry Report{% endblock %}
+
+{% block content %}
+
+<!-- Filters -->
+<form method="GET" class="bg-white rounded-xl border border-gray-200 p-5 mb-5 flex flex-wrap gap-4 items-end no-print">
+    <div>
+        <label class="block text-xs text-gray-500 mb-1">From</label>
+        <input type="date" name="date_from" value="{{ filters.date_from }}"
+               class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div>
+        <label class="block text-xs text-gray-500 mb-1">To</label>
+        <input type="date" name="date_to" value="{{ filters.date_to }}"
+               class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div>
+        <label class="block text-xs text-gray-500 mb-1">Category</label>
+        <select name="category_id" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if filters.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="flex gap-2">
+        <button type="submit" class="bg-primary hover:bg-primary-hover text-white text-sm font-medium px-4 py-2 rounded-lg">Filter</button>
+        <a href="{{ path('reports.export', {type:'expiry', format:'csv'}) }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Export CSV</a>
+        <button type="button" onclick="window.print()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Print PDF</button>
+    </div>
+</form>
+
+<!-- Summary KPI row -->
+<div class="grid grid-cols-3 gap-4 mb-5">
+    <div class="bg-orange-50 border border-orange-200 rounded-xl p-5">
+        <p class="text-xs text-orange-600 font-medium mb-1">Critical Batches</p>
+        <p class="text-3xl font-bold text-orange-700">{{ summary.total_critical }}</p>
+    </div>
+    <div class="bg-red-50 border border-red-200 rounded-xl p-5">
+        <p class="text-xs text-red-600 font-medium mb-1">Expired Batches</p>
+        <p class="text-3xl font-bold text-red-700">{{ summary.total_expired }}</p>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+        <p class="text-xs text-gray-500 font-medium mb-1">Units at Risk</p>
+        <p class="text-3xl font-bold text-gray-900">{{ summary.total_value_at_risk|number_format(0) }}</p>
+    </div>
+</div>
+
+<!-- Expiry Curve Chart -->
+<div class="bg-white rounded-xl border border-gray-200 p-6 mb-5">
+    <h2 class="text-sm font-semibold text-gray-700 mb-4">Product Expiry Curve</h2>
+    <canvas id="expiryCurveChart" height="80"></canvas>
+</div>
+
+<!-- Batches table -->
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100">
+        <h2 class="text-sm font-semibold text-gray-700">Expiring Batches ({{ expiring_batches|length }})</h2>
+    </div>
+    {% if expiring_batches is empty %}
+    <div class="px-6 py-10 text-center text-gray-400 text-sm">No batches in this date range.</div>
+    {% else %}
+    <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+                <th class="text-left px-6 py-3">Product</th>
+                <th class="text-left px-6 py-3">Batch #</th>
+                <th class="text-left px-6 py-3">Category</th>
+                <th class="text-center px-4 py-3">Expiry Date</th>
+                <th class="text-center px-4 py-3">Days Left</th>
+                <th class="text-right px-4 py-3">Qty Remaining</th>
+                <th class="text-center px-4 py-3">Status</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-50">
+            {% for batch in expiring_batches %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 font-medium text-gray-900">{{ batch.product_name }}<br><span class="text-xs text-gray-400 font-normal">{{ batch.sku }}</span></td>
+                <td class="px-6 py-3 font-mono text-xs text-gray-600">{{ batch.batch_number }}</td>
+                <td class="px-6 py-3 text-gray-500">{{ batch.category_name ?? '—' }}</td>
+                <td class="px-4 py-3 text-center text-gray-600">{{ batch.expiry_date }}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="font-semibold {% if batch.days_until_expiry < 0 %}text-red-600{% elseif batch.days_until_expiry <= 7 %}text-orange-600{% elseif batch.days_until_expiry <= 30 %}text-amber-600{% else %}text-gray-600{% endif %}">
+                        {% if batch.days_until_expiry < 0 %}{{ batch.days_until_expiry|abs }}d ago{% else %}{{ batch.days_until_expiry }}d{% endif %}
+                    </span>
+                </td>
+                <td class="px-4 py-3 text-right text-gray-700">{{ batch.quantity_remaining|number_format(2) }}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold
+                        {% if batch.expiry_status_cache == 'expired' %}bg-red-100 text-red-700
+                        {% elseif batch.expiry_status_cache == 'critical' %}bg-orange-100 text-orange-700
+                        {% elseif batch.expiry_status_cache == 'near' %}bg-amber-100 text-amber-700
+                        {% else %}bg-green-100 text-green-700{% endif %}">
+                        {{ batch.expiry_status_cache|capitalize }}
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+const raw = {{ expiry_curve|raw }};
+const labels = raw.map(r => r.month);
+const ctx = document.getElementById('expiryCurveChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels,
+        datasets: [
+            { label: 'Safe',     data: raw.map(r => r.safe),     backgroundColor: '#10b981' },
+            { label: 'Near',     data: raw.map(r => r.near),     backgroundColor: '#f59e0b' },
+            { label: 'Critical', data: raw.map(r => r.critical), backgroundColor: '#f97316' },
+            { label: 'Expired',  data: raw.map(r => r.expired),  backgroundColor: '#ef4444' },
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+    }
+});
+</script>
+{% endblock %}

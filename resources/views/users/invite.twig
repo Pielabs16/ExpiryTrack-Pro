@@ -1,0 +1,21 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Invite User — {{ app_name }}{% endblock %}
+{% block page_title %}Invite User{% endblock %}
+{% block content %}
+<div class="max-w-lg bg-white rounded-xl border border-gray-200 p-6">
+    {% if flash.error %}<div class="mb-4 bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">{{ flash.error }}</div>{% endif %}
+    <form action="{{ path('users.invite.send') }}" method="POST" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <div><label class="block text-xs text-gray-500 mb-1">Full Name *</label><input type="text" name="name" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">Email *</label><input type="email" name="email" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">Role *</label>
+            <select name="role_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                {% for r in roles %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}
+            </select></div>
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2 rounded-lg">Send Invite</button>
+            <a href="{{ path('users.index') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-6 py-2 rounded-lg">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

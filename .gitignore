@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/storage/logs/
+/storage/sessions/
+/storage/cache/
+/storage/exports/
+/storage/imports/
+/temp_*.php
+/temp_*.out
+.phpunit.result.cache
+.idea/
+.vscode/
+.DS_Store

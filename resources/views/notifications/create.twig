@@ -1,0 +1,22 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}New Notification Rule — {{ app_name }}{% endblock %}
+{% block page_title %}New Notification Rule{% endblock %}
+{% block content %}
+<div class="max-w-lg bg-white rounded-xl border border-gray-200 p-6">
+    <form action="{{ path('notifications.rules.store') }}" method="POST" class="space-y-4">
+        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+        <div><label class="block text-xs text-gray-500 mb-1">Rule Name *</label><input type="text" name="name" required placeholder="e.g. 30-day expiry warning" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">Days Before Expiry *</label><input type="number" name="days_before" required min="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">Channels</label>
+            <div class="flex gap-4 text-sm">
+                <label class="flex items-center gap-1"><input type="checkbox" name="channels[]" value="in_app" checked> In-app</label>
+                <label class="flex items-center gap-1"><input type="checkbox" name="channels[]" value="email"> Email</label>
+            </div>
+        </div>
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-6 py-2 rounded-lg">Create Rule</button>
+            <a href="{{ path('notifications.rules') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-6 py-2 rounded-lg">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

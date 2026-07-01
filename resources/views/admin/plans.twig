@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Plans — Admin</title>
+<script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-gray-100 min-h-screen">
+<nav class="bg-gray-900 text-white px-6 py-3 flex items-center gap-6 text-sm">
+    <span class="font-bold">ExpiryTrack <span class="text-xs bg-red-600 px-2 py-0.5 rounded">ADMIN</span></span>
+    <a href="/admin" class="hover:text-gray-300">Dashboard</a>
+    <a href="/admin/organizations" class="hover:text-gray-300">Orgs</a>
+    <a href="/admin/plans" class="text-white font-medium">Plans</a>
+    <a href="/admin/audit" class="hover:text-gray-300">Audit</a>
+</nav>
+<main class="max-w-5xl mx-auto px-6 py-8">
+    {% if flash.success %}<div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>{% endif %}
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Subscription Plans</h1>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden mb-8">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+                <th class="text-left px-5 py-3">Name</th><th class="text-right px-4 py-3">Monthly</th>
+                <th class="text-right px-4 py-3">Annual</th><th class="text-center px-4 py-3">Users</th>
+                <th class="text-center px-4 py-3">Products</th><th class="text-center px-4 py-3">Active Subs</th>
+                <th class="text-center px-4 py-3">Status</th><th class="px-4 py-3"></th>
+            </tr></thead>
+            <tbody class="divide-y divide-gray-50">
+            {% for plan in plans %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3 font-medium text-gray-900">{{ plan.name }}</td>
+                <td class="px-4 py-3 text-right text-gray-600">UGX {{ plan.price_monthly|number_format(0) }}</td>
+                <td class="px-4 py-3 text-right text-gray-600">UGX {{ plan.price_annual|number_format(0) }}</td>
+                <td class="px-4 py-3 text-center text-gray-500">{{ plan.max_users ?? '∞' }}</td>
+                <td class="px-4 py-3 text-center text-gray-500">{{ plan.max_products ?? '∞' }}</td>
+                <td class="px-4 py-3 text-center font-semibold text-gray-800">{{ plan.active_subs }}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs {% if plan.is_active %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{% if plan.is_active %}Active{% else %}Inactive{% endif %}</span></td>
+                <td class="px-4 py-3 text-right">
+                    <button onclick="openEdit({{ plan|json_encode|e('html_attr') }})" class="text-blue-600 text-xs hover:underline">Edit</button>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Create plan form -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6">
+        <h2 class="text-sm font-semibold text-gray-700 mb-4">Create New Plan</h2>
+        <form action="/admin/plans" method="POST" class="grid grid-cols-2 gap-4">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <div><label class="block text-xs text-gray-500 mb-1">Name</label><input type="text" name="name" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Description</label><input type="text" name="description" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Monthly Price (UGX)</label><input type="number" name="price_monthly" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Annual Price (UGX)</label><input type="number" name="price_annual" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Max Users (blank=unlimited)</label><input type="number" name="max_users" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Max Products</label><input type="number" name="max_products" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Max Batches</label><input type="number" name="max_batches" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Notification Limit/mo</label><input type="number" name="notification_limit" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div class="col-span-2"><label class="block text-xs text-gray-500 mb-1">Features (one per line)</label><textarea name="features" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+            <div class="flex items-center gap-2"><input type="checkbox" name="is_active" value="1" id="is_active" checked class="rounded"><label for="is_active" class="text-sm text-gray-700">Active</label></div>
+            <div><label class="block text-xs text-gray-500 mb-1">Sort Order</label><input type="number" name="sort_order" value="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+            <div class="col-span-2"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-6 py-2 rounded-lg">Create Plan</button></div>
+        </form>
+    </div>
+
+    <!-- Edit modal -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-lg max-h-screen overflow-y-auto">
+            <div class="flex justify-between mb-4"><h2 class="text-sm font-semibold text-gray-700">Edit Plan</h2><button onclick="document.getElementById('editModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600 text-lg leading-none">×</button></div>
+            <form id="editForm" method="POST" class="grid grid-cols-2 gap-3">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <div class="col-span-2"><label class="block text-xs text-gray-500 mb-1">Name</label><input type="text" id="edit_name" name="name" required class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div class="col-span-2"><label class="block text-xs text-gray-500 mb-1">Description</label><input type="text" id="edit_desc" name="description" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Monthly (UGX)</label><input type="number" id="edit_monthly" name="price_monthly" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Annual (UGX)</label><input type="number" id="edit_annual" name="price_annual" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Max Users</label><input type="number" id="edit_users" name="max_users" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Max Products</label><input type="number" id="edit_prods" name="max_products" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Max Batches</label><input type="number" id="edit_batches" name="max_batches" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Notif Limit/mo</label><input type="number" id="edit_notif" name="notification_limit" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div class="col-span-2"><label class="block text-xs text-gray-500 mb-1">Features (one per line)</label><textarea id="edit_features" name="features" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></textarea></div>
+                <div class="flex items-center gap-2"><input type="checkbox" id="edit_active" name="is_active" value="1" class="rounded"><label class="text-sm text-gray-700">Active</label></div>
+                <div><label class="block text-xs text-gray-500 mb-1">Sort Order</label><input type="number" id="edit_sort" name="sort_order" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+                <div class="col-span-2 flex gap-3"><button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2 rounded-lg">Save Changes</button><button type="button" onclick="document.getElementById('editModal').classList.add('hidden')" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm px-5 py-2 rounded-lg">Cancel</button></div>
+            </form>
+        </div>
+    </div>
+    <script>
+    function openEdit(plan) {
+        document.getElementById('editForm').action = '/admin/plans/' + plan.id;
+        document.getElementById('edit_name').value = plan.name;
+        document.getElementById('edit_desc').value = plan.description || '';
+        document.getElementById('edit_monthly').value = plan.price_monthly;
+        document.getElementById('edit_annual').value = plan.price_annual;
+        document.getElementById('edit_users').value = plan.max_users || '';
+        document.getElementById('edit_prods').value = plan.max_products || '';
+        document.getElementById('edit_batches').value = plan.max_batches || '';
+        document.getElementById('edit_notif').value = plan.notification_limit_per_month || '';
+        const features = JSON.parse(plan.features || '[]');
+        document.getElementById('edit_features').value = features.join('\n');
+        document.getElementById('edit_active').checked = !!plan.is_active;
+        document.getElementById('edit_sort').value = plan.sort_order;
+        document.getElementById('editModal').classList.remove('hidden');
+    }
+    </script>
+</main></body></html>

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+
+    <!-- Tailwind CSS CDN (replace with compiled build in production) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sidebar: {
+                            DEFAULT: '#1c3141',
+                            light:   '#213649',
+                            hover:   '#2a4459',
+                            border:  '#254059',
+                            text:    '#8badbf',
+                        },
+                        primary: {
+                            DEFAULT: '#2a8fa0',
+                            hover:   '#237e8d',
+                            light:   '#e0f4f7',
+                        },
+                        expiry: {
+                            safe:     '#10b981',
+                            near:     '#f59e0b',
+                            critical: '#f97316',
+                            expired:  '#ef4444',
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'IBM Plex Sans', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Force zero border-radius globally (applies to all elements and pseudo-elements) */
+        *, *::before, *::after {
+            border-radius: 0 !important;
+        }
+        /* Keep an explicit fallback for common Tailwind rounded utilities */
+        [class*="rounded"] {
+            border-radius: 0 !important;
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Alpine.js for lightweight interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    {% block head %}{% endblock %}
+</head>
+<body class="h-full bg-gray-50 font-sans" x-data="{ sidebarOpen: true }">
+
+<div class="flex h-full">
+
+    <!-- ── Sidebar ───────────────────────────────────────────────────────── -->
+    <aside :class="sidebarOpen ? 'w-64' : 'w-16'"
+           class="bg-sidebar flex-shrink-0 flex flex-col transition-all duration-200 overflow-hidden">
+
+        <!-- Logo -->
+        <div class="h-16 flex items-center px-4 border-b border-sidebar-border flex-shrink-0">
+            <div class="flex items-center space-x-2 min-w-0">
+                <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+                    </svg>
+                </div>
+                <span x-show="sidebarOpen" class="text-white font-semibold text-sm truncate">ExpiryTrack Pro</span>
+            </div>
+        </div>
+
+        <!-- Org switcher / profile link -->
+        <div x-show="sidebarOpen" class="px-3 py-3 border-b border-sidebar-border">
+            <a href="{{ path('profile') }}"
+               class="flex items-center space-x-2 bg-sidebar-light rounded-lg px-3 py-2 cursor-pointer hover:bg-sidebar-hover">
+                <div class="w-7 h-7 rounded-md bg-primary flex items-center justify-center flex-shrink-0">
+                    <span class="text-white text-xs font-bold">{{ current_org.name|first|upper }}</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-white text-xs font-medium truncate">{{ current_org.name }}</p>
+                    <p class="text-sidebar-text text-xs truncate">{{ current_user.name }}</p>
+                </div>
+                <svg class="w-4 h-4 text-sidebar-text flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
+            </a>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 overflow-y-auto py-3 space-y-0.5 px-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {% set nav_items = [
+                { route: 'dashboard',          icon: 'grid',         label: 'Dashboard',      permission: null },
+                { route: 'products.index',     icon: 'box',          label: 'Products',       permission: 'products.view' },
+                { route: 'batches.index',       icon: 'layers',       label: 'Batches',        permission: 'batches.view' },
+                { route: 'batches.expiring',   icon: 'alert-circle', label: 'Expiring',       permission: 'batches.view' },
+                { route: 'notifications.index',icon: 'bell',         label: 'Notifications',  permission: null },
+                { route: 'reports.index',      icon: 'bar-chart-2',  label: 'Reports',        permission: 'reports.view' },
+                { route: 'users.index',        icon: 'users',        label: 'Users',          permission: 'users.view' },
+                { route: 'billing.index',      icon: 'credit-card',  label: 'Billing',        permission: 'billing.view' },
+                { route: 'settings.index',     icon: 'settings',     label: 'Settings',       permission: null },
+            ] %}
+
+            {% set nav_permissions = nav_permissions|default({}) %}
+            {% for item in nav_items %}
+                {% if item.permission is null or (nav_permissions[item.permission] is defined and nav_permissions[item.permission]) %}
+                <a href="{{ path(item.route) }}"
+                   class="flex items-center space-x-3 px-3 py-2 rounded-lg transition-colors
+                          {% if current_route starts with item.route %}
+                              bg-primary text-white
+                          {% else %}
+                              text-sidebar-text hover:bg-sidebar-hover hover:text-white
+                          {% endif %}">
+                    {% include 'components/icon.twig' with {name: item.icon, class: 'w-5 h-5 flex-shrink-0'} %}
+                    <span x-show="sidebarOpen" class="text-sm font-medium truncate">{{ item.label }}</span>
+                </a>
+                {% endif %}
+            {% endfor %}
+        </nav>
+
+        <!-- Sidebar footer -->
+        <div class="border-t border-sidebar-border p-3">
+            <form action="{{ path('logout') }}" method="POST">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <button type="submit"
+                        class="flex items-center space-x-3 w-full px-3 py-2 text-sidebar-text hover:text-white hover:bg-sidebar-hover rounded-lg transition-colors">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span x-show="sidebarOpen" class="text-sm font-medium">Sign out</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- ── Main content ───────────────────────────────────────────────────── -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+        <!-- Top bar -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center px-4 flex-shrink-0 z-10">
+            <!-- Sidebar toggle -->
+            <button @click="sidebarOpen = !sidebarOpen"
+                    class="p-2 rounded-lg text-gray-500 hover:bg-gray-100 mr-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+
+            <!-- Page title -->
+            <h1 class="text-gray-900 font-semibold text-lg flex-1">
+                {% block page_title %}{% endblock %}
+            </h1>
+
+            <!-- Right side controls -->
+            <div class="flex items-center space-x-3">
+                <!-- Search -->
+                <div class="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2 w-64">
+                    <svg class="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/>
+                    </svg>
+                    <input type="text" placeholder="Search..." class="bg-transparent text-sm text-gray-600 placeholder-gray-400 outline-none w-full">
+                </div>
+
+                <!-- Notifications bell -->
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open"
+                            class="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        {% if unread_notifications > 0 %}
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full"></span>
+                        {% endif %}
+                    </button>
+                </div>
+
+                <!-- User avatar -->
+                <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+                    <span class="text-white text-xs font-semibold">{{ current_user.name|first|upper }}</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Flash messages -->
+        {% if flash.success %}
+        <div class="mx-6 mt-4" x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 5000)">
+            <div class="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 flex items-center justify-between">
+                <span class="text-sm">{{ flash.success }}</span>
+                <button @click="show = false" class="text-green-500 hover:text-green-700 ml-4">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if flash.error %}
+        <div class="mx-6 mt-4">
+            <div class="bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">
+                {{ flash.error }}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Page content -->
+        <main class="flex-1 overflow-y-auto p-6">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

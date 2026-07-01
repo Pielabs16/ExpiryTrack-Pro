@@ -1,0 +1,66 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}{{ product.name }} — {{ app_name }}{% endblock %}
+{% block page_title %}{{ product.name }}{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-5">
+    <a href="{{ path('products.index') }}" class="text-sm text-gray-500 hover:text-primary">← Products</a>
+    {% if can_edit %}
+    <div class="flex gap-2">
+        <a href="{{ path('products.edit', {uuid: product.uuid}) }}" class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg">Edit</a>
+        <form action="{{ path('products.archive', {uuid: product.uuid}) }}" method="POST" onsubmit="return confirm('Archive this product?')">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button type="submit" class="bg-red-50 border border-red-200 hover:bg-red-100 text-red-600 text-sm font-medium px-4 py-2 rounded-lg">Archive</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+{% if flash.success %}<div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+    <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-6">
+        <h2 class="text-sm font-semibold text-gray-700 mb-4">Product Details</h2>
+        <dl class="grid grid-cols-2 gap-4 text-sm">
+            <div><dt class="text-gray-400 text-xs">SKU</dt><dd class="text-gray-800 font-mono">{{ product.sku ?? '—' }}</dd></div>
+            <div><dt class="text-gray-400 text-xs">Barcode</dt><dd class="text-gray-800 font-mono">{{ product.barcode ?? '—' }}</dd></div>
+            <div><dt class="text-gray-400 text-xs">Category</dt><dd class="text-gray-800">{{ product.category_name ?? '—' }}</dd></div>
+            <div><dt class="text-gray-400 text-xs">Brand</dt><dd class="text-gray-800">{{ product.brand_name ?? '—' }}</dd></div>
+            <div><dt class="text-gray-400 text-xs">Unit</dt><dd class="text-gray-800">{{ product.unit_of_measure ?? '—' }}</dd></div>
+            <div><dt class="text-gray-400 text-xs">Status</dt><dd><span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if product.status == 'active' %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ product.status|capitalize }}</span></dd></div>
+        </dl>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-200 p-6">
+        <p class="text-xs text-gray-500 mb-1">Active Batches</p>
+        <p class="text-3xl font-bold text-gray-900">{{ batches|length }}</p>
+        <a href="{{ path('batches.create') }}?product_id={{ product.id }}" class="text-xs text-primary hover:underline mt-2 inline-block">+ Register new batch</a>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100"><h2 class="text-sm font-semibold text-gray-700">Batches</h2></div>
+    {% if batches is empty %}
+    <div class="px-6 py-10 text-center text-gray-400 text-sm">No batches recorded for this product yet.</div>
+    {% else %}
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+            <th class="text-left px-6 py-3">Batch #</th><th class="text-center px-4 py-3">Expiry</th>
+            <th class="text-right px-4 py-3">Qty Remaining</th><th class="text-center px-4 py-3">Status</th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+        {% for b in batches %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3"><a href="{{ path('batches.show', {uuid: b.uuid}) }}" class="font-mono text-xs text-primary hover:underline">{{ b.batch_number }}</a></td>
+                <td class="px-4 py-3 text-center text-gray-600">{{ b.expiry_date }}</td>
+                <td class="px-4 py-3 text-right text-gray-700">{{ b.quantity_remaining|number_format(2) }}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold
+                    {% if b.expiry_status_cache == 'expired' %}bg-red-100 text-red-700
+                    {% elseif b.expiry_status_cache == 'critical' %}bg-orange-100 text-orange-700
+                    {% elseif b.expiry_status_cache == 'near' %}bg-amber-100 text-amber-700
+                    {% else %}bg-green-100 text-green-700{% endif %}">{{ b.expiry_status_cache|capitalize }}</span></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

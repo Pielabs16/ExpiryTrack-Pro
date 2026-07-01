@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>{{ org.name }} — Admin</title>
+<script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-gray-100 min-h-screen">
+<nav class="bg-gray-900 text-white px-6 py-3 flex items-center gap-6 text-sm">
+    <span class="font-bold">ExpiryTrack <span class="text-xs bg-red-600 px-2 py-0.5 rounded">ADMIN</span></span>
+    <a href="/admin" class="hover:text-gray-300">Dashboard</a>
+    <a href="/admin/organizations" class="text-white font-medium">Orgs</a>
+    <a href="/admin/plans" class="hover:text-gray-300">Plans</a>
+    <a href="/admin/audit" class="hover:text-gray-300">Audit</a>
+</nav>
+<main class="max-w-7xl mx-auto px-6 py-8">
+    {% if flash.success %}<div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>{% endif %}
+    <div class="flex items-start justify-between mb-6">
+        <div>
+            <a href="/admin/organizations" class="text-sm text-blue-600 hover:underline">← Organizations</a>
+            <h1 class="text-2xl font-bold text-gray-900 mt-1">{{ org.name }}</h1>
+            <p class="text-sm text-gray-500">{{ org.email }} · Plan: <strong>{{ org.plan_name ?? 'None' }}</strong> · Sub: <strong>{{ org.sub_status ?? 'none' }}</strong></p>
+        </div>
+        <form action="/admin/organizations/{{ org.uuid }}/suspend" method="POST">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button type="submit" class="{% if org.status == 'suspended' %}bg-green-600 hover:bg-green-700{% else %}bg-red-600 hover:bg-red-700{% endif %} text-white text-sm font-medium px-4 py-2 rounded-lg">
+                {% if org.status == 'suspended' %}Reactivate{% else %}Suspend{% endif %}
+            </button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-6">
+        <div class="bg-white rounded-xl border border-gray-200 p-5"><p class="text-xs text-gray-500">Products</p><p class="text-3xl font-bold text-gray-900">{{ stats.products }}</p></div>
+        <div class="bg-white rounded-xl border border-gray-200 p-5"><p class="text-xs text-gray-500">Active Batches</p><p class="text-3xl font-bold text-gray-900">{{ stats.batches }}</p></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-100"><h2 class="text-sm font-semibold text-gray-700">Users ({{ users|length }})</h2></div>
+            <table class="w-full text-sm"><thead class="bg-gray-50 text-xs text-gray-500"><tr><th class="text-left px-5 py-2">Name</th><th class="text-left px-4 py-2">Role</th><th class="text-center px-4 py-2">Status</th></tr></thead>
+            <tbody class="divide-y divide-gray-50">{% for u in users %}<tr><td class="px-5 py-2.5 font-medium text-gray-800">{{ u.name }}<br><span class="text-xs text-gray-400">{{ u.email }}</span></td><td class="px-4 py-2.5 text-xs text-gray-500">{{ u.role_name ?? '—' }}</td><td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-xs {% if u.status == 'active' %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ u.status }}</span></td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-100"><h2 class="text-sm font-semibold text-gray-700">Invoices</h2></div>
+            <table class="w-full text-sm"><thead class="bg-gray-50 text-xs text-gray-500"><tr><th class="text-left px-5 py-2">Invoice</th><th class="text-right px-4 py-2">Amount</th><th class="text-center px-4 py-2">Status</th></tr></thead>
+            <tbody class="divide-y divide-gray-50">{% for inv in invoices %}<tr><td class="px-5 py-2.5 font-mono text-xs text-gray-600"><a href="/billing/invoices/{{ inv.uuid }}" class="text-blue-600 hover:underline">{{ inv.invoice_number }}</a></td><td class="px-4 py-2.5 text-right text-gray-800">{{ inv.currency }} {{ inv.amount|number_format(0) }}</td><td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 rounded-full text-xs {% if inv.status == 'paid' %}bg-green-100 text-green-700{% elseif inv.status == 'open' %}bg-amber-100 text-amber-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ inv.status }}</span></td></tr>{% else %}<tr><td colspan="3" class="px-5 py-4 text-gray-400 text-xs text-center">No invoices</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100"><h2 class="text-sm font-semibold text-gray-700">Recent Audit Activity</h2></div>
+        <div class="divide-y divide-gray-50 max-h-64 overflow-y-auto">
+        {% for log in audit_logs %}
+        <div class="px-5 py-3 flex justify-between"><div><span class="text-xs font-mono {% if 'created' in log.action %}text-green-700{% elseif 'deleted' in log.action or 'disposed' in log.action %}text-red-600{% else %}text-blue-700{% endif %}">{{ log.action }}</span><span class="text-xs text-gray-400 ml-2">· {{ log.user_name }}</span></div><span class="text-xs text-gray-400">{{ log.created_at|date('M j, g:i A') }}</span></div>
+        {% endfor %}
+        </div>
+    </div>
+</main></body></html>

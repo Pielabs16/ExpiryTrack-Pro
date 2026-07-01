@@ -1,0 +1,18 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}{{ target_user.name }} Activity — {{ app_name }}{% endblock %}
+{% block page_title %}{{ target_user.name }} — Activity{% endblock %}
+{% block content %}
+<a href="{{ path('users.index') }}" class="text-sm text-gray-500 hover:text-primary mb-4 inline-block">← Users</a>
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    {% if logs is empty %}<div class="px-6 py-10 text-center text-gray-400 text-sm">No activity recorded.</div>{% else %}
+    <div class="divide-y divide-gray-50">
+    {% for log in logs %}
+    <div class="px-6 py-3 flex justify-between">
+        <span class="text-xs font-mono text-gray-600">{{ log.action }}</span>
+        <span class="text-xs text-gray-400">{{ log.created_at|date('M j Y, g:i A') }}</span>
+    </div>
+    {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

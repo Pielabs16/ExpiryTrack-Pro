@@ -1,0 +1,112 @@
+{% extends 'layouts/auth.twig' %}
+{% block title %}Create Account — {{ app_name }}{% endblock %}
+
+{% block form %}
+
+<div class="mb-6">
+    <h2 class="text-2xl font-bold text-gray-900">Create your account</h2>
+    <p class="text-gray-500 text-sm mt-1">Start your 14-day free trial. No credit card required.</p>
+</div>
+
+<form method="POST" action="/register" x-data="{ loading: false }" @submit="loading = true">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+
+    <div class="space-y-4">
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5" for="org_name">
+                Organization name
+            </label>
+            <input type="text" id="org_name" name="org_name"
+                   value="{{ flash.old.org_name ?? '' }}"
+                   required autocomplete="organization"
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+                   placeholder="Your Business Name">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5" for="name">Your full name</label>
+            <input type="text" id="name" name="name"
+                   value="{{ flash.old.name ?? '' }}"
+                   required autocomplete="name"
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+                   placeholder="John Mukasa">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5" for="email">Work email</label>
+            <input type="email" id="email" name="email"
+                   value="{{ flash.old.email ?? '' }}"
+                   required autocomplete="email"
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+                   placeholder="you@company.com">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5" for="timezone">Timezone</label>
+            <select id="timezone" name="timezone"
+                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors bg-white">
+                {% for tz in timezones %}
+                <option value="{{ tz }}" {% if tz == 'Africa/Kampala' %}selected{% endif %}>{{ tz }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5" for="password">Password</label>
+            <div class="relative" x-data="{ show: false, strength: 0 }"
+                 x-init="$watch('$el.querySelector(\'input\').value', v => {
+                     strength = v.length >= 14 ? 3 : v.length >= 10 ? 2 : v.length >= 6 ? 1 : 0
+                 })">
+                <input :type="show ? 'text' : 'password'" id="password" name="password"
+                       required minlength="10"
+                       @input="strength = $event.target.value.length >= 14 ? 3 : $event.target.value.length >= 10 ? 2 : $event.target.value.length >= 6 ? 1 : 0"
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors pr-10"
+                       placeholder="Minimum 10 characters">
+                <button type="button" @click="show = !show"
+                        class="absolute right-3 top-3 text-gray-400 hover:text-gray-600">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                </button>
+                <!-- Strength bar -->
+                <div class="mt-1.5 flex gap-1">
+                    <div class="h-1 flex-1 rounded" :class="strength >= 1 ? 'bg-red-400' : 'bg-gray-200'"></div>
+                    <div class="h-1 flex-1 rounded" :class="strength >= 2 ? 'bg-amber-400' : 'bg-gray-200'"></div>
+                    <div class="h-1 flex-1 rounded" :class="strength >= 3 ? 'bg-green-400' : 'bg-gray-200'"></div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1.5" for="password_confirm">Confirm password</label>
+            <input type="password" id="password_confirm" name="password_confirm"
+                   required
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
+                   placeholder="Repeat password">
+        </div>
+
+        <button type="submit"
+                :disabled="loading"
+                class="w-full bg-primary hover:bg-primary-hover disabled:opacity-60 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-colors flex items-center justify-center gap-2">
+            <svg x-show="loading" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+            </svg>
+            <span x-text="loading ? 'Creating account...' : 'Create account'">Create account</span>
+        </button>
+
+    </div>
+</form>
+
+<p class="mt-5 text-center text-xs text-gray-400">
+    By registering you agree to our Terms of Service.
+</p>
+
+<p class="mt-3 text-center text-sm text-gray-500">
+    Already have an account?
+    <a href="/login" class="text-primary font-medium hover:underline">Sign in</a>
+</p>
+
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Reports — {{ app_name }}{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    {% set report_cards = [
+        { title: 'Expiry Report', desc: 'Product expiry curve, near-expiry and expired batches by month.', route: 'reports.expiry', icon: 'alert-circle', color: 'bg-orange-100 text-orange-600' },
+        { title: 'Inventory Report', desc: 'Movement trends, quantity adjustments, and stock snapshot.', route: 'reports.inventory', icon: 'layers', color: 'bg-blue-100 text-blue-600' },
+        { title: 'Financial Report', desc: 'Subscription invoices, payment history, and outstanding balances.', route: 'reports.financial', icon: 'credit-card', color: 'bg-green-100 text-green-600' },
+        { title: 'Audit Log', desc: 'Full audit trail of all user and system actions.', route: 'reports.audit', icon: 'shield', color: 'bg-purple-100 text-purple-600' },
+    ] %}
+    {% for card in report_cards %}
+    <a href="{{ path(card.route) }}"
+       class="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-md transition-shadow flex flex-col gap-4">
+        <div class="w-12 h-12 rounded-xl {{ card.color }} flex items-center justify-center">
+            {% include 'components/icon.twig' with {name: card.icon, class: 'w-6 h-6'} %}
+        </div>
+        <div>
+            <h3 class="font-semibold text-gray-900 text-sm mb-1">{{ card.title }}</h3>
+            <p class="text-xs text-gray-500">{{ card.desc }}</p>
+        </div>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

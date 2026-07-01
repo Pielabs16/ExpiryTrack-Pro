@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Organizations — Admin</title>
+<script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-gray-100 min-h-screen">
+<nav class="bg-gray-900 text-white px-6 py-3 flex items-center gap-6 text-sm">
+    <span class="font-bold">ExpiryTrack <span class="text-xs bg-red-600 px-2 py-0.5 rounded">ADMIN</span></span>
+    <a href="/admin" class="hover:text-gray-300">Dashboard</a>
+    <a href="/admin/organizations" class="text-white font-medium">Orgs</a>
+    <a href="/admin/plans" class="hover:text-gray-300">Plans</a>
+    <a href="/admin/audit" class="hover:text-gray-300">Audit</a>
+</nav>
+<main class="max-w-7xl mx-auto px-6 py-8">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Organizations</h1>
+    <form method="GET" class="bg-white rounded-xl border border-gray-200 p-4 mb-5 flex gap-3">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search name or email…" class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm">
+        <select name="status" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">All Status</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+            <option value="suspended" {% if status_filter == 'suspended' %}selected{% endif %}>Suspended</option>
+        </select>
+        <button type="submit" class="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Search</button>
+    </form>
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+                <th class="text-left px-5 py-3">Organization</th><th class="text-left px-4 py-3">Plan</th>
+                <th class="text-center px-4 py-3">Sub</th><th class="text-center px-4 py-3">Users</th>
+                <th class="text-center px-4 py-3">Status</th><th class="text-right px-4 py-3">Joined</th>
+                <th class="px-4 py-3"></th>
+            </tr></thead>
+            <tbody class="divide-y divide-gray-50">
+            {% for org in orgs %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3"><a href="/admin/organizations/{{ org.uuid }}" class="font-medium text-blue-600 hover:underline">{{ org.name }}</a><br><span class="text-xs text-gray-400">{{ org.email }}</span></td>
+                <td class="px-4 py-3 text-gray-500 text-xs">{{ org.plan_name ?? '—' }}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if org.sub_status == 'active' %}bg-green-100 text-green-700{% elseif org.sub_status == 'trialing' %}bg-blue-100 text-blue-700{% else %}bg-gray-100 text-gray-500{% endif %}">{{ org.sub_status ?? 'none' }}</span></td>
+                <td class="px-4 py-3 text-center text-gray-600">{{ org.user_count }}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if org.status == 'active' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">{{ org.status }}</span></td>
+                <td class="px-4 py-3 text-right text-xs text-gray-400">{{ org.created_at|date('M j, Y') }}</td>
+                <td class="px-4 py-3 text-right"><a href="/admin/organizations/{{ org.uuid }}" class="text-blue-600 text-xs hover:underline">View →</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</main></body></html>

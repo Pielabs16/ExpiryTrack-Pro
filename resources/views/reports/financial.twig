@@ -1,0 +1,49 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Financial Report — {{ app_name }}{% endblock %}
+{% block page_title %}Financial Report{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 gap-4 mb-5">
+    <div class="bg-green-50 border border-green-200 rounded-xl p-5">
+        <p class="text-xs text-green-600 font-medium mb-1">Total Paid</p>
+        <p class="text-3xl font-bold text-green-700">UGX {{ total_paid|number_format(0) }}</p>
+    </div>
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5">
+        <p class="text-xs text-amber-600 font-medium mb-1">Outstanding</p>
+        <p class="text-3xl font-bold text-amber-700">UGX {{ total_open|number_format(0) }}</p>
+    </div>
+</div>
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-100 flex justify-between">
+        <h2 class="text-sm font-semibold text-gray-700">Invoice History</h2>
+        <a href="{{ path('billing.invoices') }}" class="text-xs text-primary hover:underline">Manage →</a>
+    </div>
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+            <th class="text-left px-6 py-3">Invoice</th>
+            <th class="text-left px-6 py-3">Plan</th>
+            <th class="text-left px-6 py-3">Cycle</th>
+            <th class="text-center px-4 py-3">Status</th>
+            <th class="text-right px-4 py-3">Amount</th>
+            <th class="text-center px-4 py-3">Date</th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+            {% for inv in invoices %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 font-mono text-xs text-gray-600"><a href="{{ path('billing.invoice', {uuid: inv.uuid}) }}" class="text-primary hover:underline">{{ inv.invoice_number }}</a></td>
+                <td class="px-6 py-3 text-gray-800">{{ inv.plan_name }}</td>
+                <td class="px-6 py-3 text-gray-500">{{ inv.billing_cycle|capitalize }}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold
+                        {% if inv.status == 'paid' %}bg-green-100 text-green-700
+                        {% elseif inv.status == 'open' %}bg-amber-100 text-amber-700
+                        {% else %}bg-gray-100 text-gray-500{% endif %}">{{ inv.status|capitalize }}</span>
+                </td>
+                <td class="px-4 py-3 text-right font-semibold text-gray-900">{{ inv.currency }} {{ inv.amount|number_format(0) }}</td>
+                <td class="px-4 py-3 text-center text-gray-400 text-xs">{{ inv.created_at|date('M j, Y') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

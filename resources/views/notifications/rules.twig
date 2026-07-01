@@ -1,0 +1,36 @@
+{% extends 'layouts/app.twig' %}
+{% block title %}Notification Rules — {{ app_name }}{% endblock %}
+{% block page_title %}Notification Rules{% endblock %}
+{% block content %}
+<div class="flex justify-between mb-4">
+    <a href="{{ path('notifications.index') }}" class="text-sm text-gray-500 hover:text-primary">← Notifications</a>
+    <a href="{{ path('notifications.rules.create') }}" class="bg-primary hover:bg-primary-hover text-white text-sm font-medium px-4 py-2 rounded-lg">+ New Rule</a>
+</div>
+{% if flash.success %}<div class="mb-4 bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">{{ flash.success }}</div>{% endif %}
+
+<div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    {% if rules is empty %}<div class="px-6 py-10 text-center text-gray-400 text-sm">No rules configured.</div>{% else %}
+    <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+            <th class="text-left px-6 py-3">Name</th><th class="text-center px-4 py-3">Days Before</th>
+            <th class="text-center px-4 py-3">Active</th><th class="px-4 py-3"></th>
+        </tr></thead>
+        <tbody class="divide-y divide-gray-50">
+        {% for r in rules %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 font-medium text-gray-800">{{ r.name }}</td>
+                <td class="px-4 py-3 text-center text-gray-600">{{ r.days_before }}</td>
+                <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if r.is_active %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">{% if r.is_active %}Active{% else %}Off{% endif %}</span></td>
+                <td class="px-4 py-3 text-right">
+                    <form action="{{ path('notifications.rules.delete', {id: r.id}) }}" method="POST" class="inline" onsubmit="return confirm('Delete this rule?')">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                        <button type="submit" class="text-xs text-red-500 hover:underline">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

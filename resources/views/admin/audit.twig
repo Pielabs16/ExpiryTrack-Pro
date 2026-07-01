@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Audit Log — Admin</title>
+<script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-gray-100 min-h-screen">
+<nav class="bg-gray-900 text-white px-6 py-3 flex items-center gap-6 text-sm">
+    <span class="font-bold">ExpiryTrack <span class="text-xs bg-red-600 px-2 py-0.5 rounded">ADMIN</span></span>
+    <a href="/admin" class="hover:text-gray-300">Dashboard</a>
+    <a href="/admin/organizations" class="hover:text-gray-300">Orgs</a>
+    <a href="/admin/plans" class="hover:text-gray-300">Plans</a>
+    <a href="/admin/audit" class="text-white font-medium">Audit</a>
+</nav>
+<main class="max-w-7xl mx-auto px-6 py-8">
+    <h1 class="text-2xl font-bold text-gray-900 mb-6">Platform Audit Log</h1>
+
+    <form method="GET" class="bg-white rounded-xl border border-gray-200 p-5 mb-5 flex flex-wrap gap-4 items-end">
+        <div><label class="block text-xs text-gray-500 mb-1">From</label>
+            <input type="date" name="date_from" value="{{ filters.date_from }}" class="border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">To</label>
+            <input type="date" name="date_to" value="{{ filters.date_to }}" class="border border-gray-300 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs text-gray-500 mb-1">Organization</label>
+            <select name="org_id" class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                <option value="">All</option>
+                {% for org in orgs %}<option value="{{ org.id }}" {% if filters.org_id == org.id %}selected{% endif %}>{{ org.name }}</option>{% endfor %}
+            </select></div>
+        <div><label class="block text-xs text-gray-500 mb-1">Action</label>
+            <input type="text" name="action" value="{{ filters.action }}" placeholder="e.g. subscription" class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-40"></div>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Filter</button>
+    </form>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100">
+            <h2 class="text-sm font-semibold text-gray-700">{{ logs|length }} events</h2>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-500 uppercase"><tr>
+                <th class="text-left px-5 py-3">Time</th>
+                <th class="text-left px-5 py-3">Org</th>
+                <th class="text-left px-5 py-3">User</th>
+                <th class="text-left px-5 py-3">Action</th>
+                <th class="text-left px-4 py-3">Entity</th>
+                <th class="text-left px-4 py-3">IP</th>
+            </tr></thead>
+            <tbody class="divide-y divide-gray-50">
+            {% for log in logs %}
+            <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3 text-xs text-gray-400 whitespace-nowrap">{{ log.created_at|date('M j Y, g:i A') }}</td>
+                <td class="px-5 py-3 text-xs text-gray-600">{{ log.org_name ?? '—' }}</td>
+                <td class="px-5 py-3"><p class="text-xs font-medium text-gray-800">{{ log.user_name }}</p><p class="text-xs text-gray-400">{{ log.user_email ?? log.admin_name ?? '' }}</p></td>
+                <td class="px-5 py-3"><span class="px-2 py-0.5 rounded text-xs font-mono
+                    {% if 'created' in log.action %}bg-green-50 text-green-700
+                    {% elseif 'deleted' in log.action or 'disposed' in log.action %}bg-red-50 text-red-700
+                    {% elseif 'updated' in log.action %}bg-blue-50 text-blue-700
+                    {% else %}bg-gray-50 text-gray-600{% endif %}">{{ log.action }}</span></td>
+                <td class="px-4 py-3 text-xs text-gray-500">{{ log.auditable_type ?? '—' }}</td>
+                <td class="px-4 py-3 text-xs font-mono text-gray-400">{{ log.ip_address ?? '—' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</main></body></html>

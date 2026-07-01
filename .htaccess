@@ -1,0 +1,25 @@
+# ExpiryTrack Pro — root .htaccess
+# Purpose: if the vhost/document root is mistakenly set to the project root
+# instead of /public, redirect all traffic into /public so the app still
+# works, and explicitly deny access to app internals as defense-in-depth.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteCond %{REQUEST_URI} !^/favicon\.ico$
+    RewriteRule ^(.*)$ /public/$1 [L]
+</IfModule>
+
+# Defense in depth: never serve these directly even if rewrite is bypassed.
+# NOTE: <Directory>/<DirectoryMatch> are NOT permitted inside .htaccess files
+# under any AllowOverride setting — Apache treats that as a fatal config
+# error at request time, producing exactly the bare "Internal Server Error"
+# (no PHP trace) most likely seen here. Per-directory .htaccess files are the
+# correct way to restrict a directory from .htaccess instead — see the
+# individual .htaccess files placed inside app/, config/, storage/, vendor/,
+# database/, and cli/.
+<FilesMatch "\.(env|log|sql|md|lock)$">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes
